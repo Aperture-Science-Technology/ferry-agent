@@ -1,5 +1,10 @@
 name: security
 
+# Job recopié depuis aperture-standards/.github/workflows/audit.yml plutôt
+# qu'appelé par `uses:` : ce dépôt est PUBLIC et GitHub refuse de charger un
+# workflow qui appelle un workflow stocké dans un dépôt privé. Toute évolution
+# de la porte doit donc être reportée ici à la main.
+
 on:
   pull_request:
   workflow_dispatch:
@@ -9,7 +14,24 @@ permissions:
 
 jobs:
   audit:
-    uses: Aperture-Science-Technology/aperture-standards/.github/workflows/audit.yml@5d0016f97a13d760b85e40f752a78a25308e5540
-    with:
-      working_dir: "web"
-      package_manager: npm
+    name: audit npm (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Setup Node
+        uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
+        with:
+          node-version: "22"
+
+      - name: Contrôle bloquant (critical en production)
+        run: npm audit --omit=dev --audit-level=critical
+
+      - name: Rapport niveau élevé (non bloquant)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
